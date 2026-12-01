@@ -9,6 +9,7 @@ A Swift library for Mac apps that list and change folders the way Finder does. T
 - `FolderWatcher` reports changes to a folder from any process through FSEvents. Network shares don't report changes made on other computers, so it also polls them every 15 seconds.
 - `FileThumbnailProvider` loads icons and Quick Look thumbnails into a cache capped at 64 MB.
 - `FolderQuickLookController` shows a Quick Look preview in a popover.
+- `FolderIconItemView` is a grid cell drawn like Finder's icon view, with its icon size, grid spacing and text size settings.
 - `FileOperations` duplicates, compresses, makes aliases and moves items off the main thread. Copies get Finder's names ("name copy", "name 2").
 - `FileDropController` handles drops on a folder. Modifier keys pick copy, move or alias; it asks before replacing anything, and refuses to continue if a file changed during that question.
 - `DroppedContent` saves dropped text, pictures, links and contacts as clipping, `.webloc` and `.vcf` files.
@@ -24,7 +25,7 @@ A Swift library for Mac apps that list and change folders the way Finder does. T
 ## Install
 
 ```swift
-.package(url: "https://github.com/johnsusek/FolderKit", exact: "0.1.0")
+.package(url: "https://github.com/johnsusek/FolderKit", exact: "0.2.0")
 ```
 
 Then add `"FolderKit"` to your target's dependencies.

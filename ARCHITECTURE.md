@@ -1,6 +1,6 @@
 # FolderKit architecture
 
-The only view in FolderKit is the Quick Look popover. Your app draws the list, grid or outline from `DirectoryEntry` values and calls the file actions from its menus and drag handlers.
+FolderKit has two views: the Quick Look popover and `FolderIconItemView`, an icon grid cell. Your app draws the list, grid or outline from `DirectoryEntry` values and calls the file actions from its menus and drag handlers.
 
 ## Isolation
 
@@ -38,6 +38,14 @@ FolderKit posts these on the main actor, so an app can update anything it keys b
 ## Sandboxing
 
 File actions take an optional `SecurityScopedURLAccess`, which holds a security scope from a bookmark until the work finishes. Apps outside the sandbox pass nil.
+
+## Icon grid cell
+
+`FolderIconItemView` draws one item as Finder's icon view does: the icon fitted in a square, keeping its shape, over its name in one or two lines laid out by `GridLabelLayout`. Wrap it in your own `NSCollectionViewItem` and size the item with `FolderIconViewSettings.itemWidth` and `itemHeight`.
+
+Set `mark` for the highlight and selection. `FolderGridSelectionStyle.icon` puts a gray backdrop behind the icon and the accent color behind a selected name; `.grid` darkens the highlighted icon as the Dock does. With `isEmphasized` false, a selected name sits on gray, as in a listing that is not first responder. The view sets no accessibility label or role, so the app sets them after `configure`.
+
+`DragImageComponents` builds Finder's drag image from the cell's `draggingImageComponents`.
 
 ## Strings
 
