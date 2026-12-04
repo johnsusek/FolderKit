@@ -27,6 +27,8 @@ public final class FolderIconItemView: NSView {
   /// The icon at its display size, and its darkened copy once the grid has
   /// highlighted it.
   private var icon: NSImage?
+  private var symbol: NSImage?
+  private var nameLines = ""
   private var darkenedIcon: NSImage?
   private var isDisabled = false
 
@@ -51,8 +53,8 @@ public final class FolderIconItemView: NSView {
   /// How opaque a dimmed item draws, about as Finder dims hidden files.
   private static let dimmedAlpha: CGFloat = 0.5
 
-  public static func labelLines(for name: String, settings: FolderIconViewSettings) -> [String] {
-    let width = settings.itemWidth - labelSideInset * 2 - labelTextPadding * 2
+  public static func labelLines(for name: String, settings: FolderIconViewSettings, leading: CGFloat = 0) -> [String] {
+    let width = settings.itemWidth - labelSideInset * 2 - labelTextPadding * 2 - leading
     return GridLabelLayout.lines(for: name, font: .systemFont(ofSize: settings.textSize), width: width, lineCount: settings.labelLineCount)
   }
 
@@ -166,6 +168,7 @@ public final class FolderIconItemView: NSView {
     icon: NSImage?,
     iconViewSettings: FolderIconViewSettings,
     selectionStyle: FolderGridSelectionStyle,
+    symbol: NSImage? = nil,
     isDisabled: Bool = false,
     isDimmed: Bool = false
   ) {
@@ -183,7 +186,10 @@ public final class FolderIconItemView: NSView {
     nameLabel.font = .systemFont(ofSize: iconViewSettings.textSize)
     nameLabel.preferredMaxLayoutWidth = iconViewSettings.itemWidth - Self.labelSideInset * 2
     nameLabel.isHidden = false
-    nameLabel.stringValue = Self.labelLines(for: name, settings: iconViewSettings).joined(separator: "\n")
+    self.symbol = symbol?.withSymbolConfiguration(.init(pointSize: iconViewSettings.textSize * 0.85, weight: .medium))
+    let space = (" " as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: iconViewSettings.textSize)]).width
+    let leading = self.symbol.map { $0.size.width + space } ?? 0
+    nameLines = Self.labelLines(for: name, settings: iconViewSettings, leading: leading).joined(separator: "\n")
     self.icon = Self.fitted(icon, in: iconViewSettings.iconSize)
     darkenedIcon = nil
     iconImageView.isHidden = icon == nil
@@ -200,6 +206,8 @@ public final class FolderIconItemView: NSView {
 
   public func configureLoading() {
     endRename()
+    nameLines = ""
+    symbol = nil
     nameLabel.stringValue = ""
     nameLabel.isHidden = true
     icon = nil
@@ -276,7 +284,7 @@ public final class FolderIconItemView: NSView {
     }
     if !nameLabel.isHidden, let font = nameLabel.font {
       components.append(DragImageComponents.label(
-        nameLabel.stringValue,
+        nameLines,
         font: font,
         textFrame: nameLabel.frame,
         textColor: .white,
@@ -304,14 +312,31 @@ public final class FolderIconItemView: NSView {
     labelBackdrop.isHidden = !showsSelection || nameLabel.isHidden
     labelBackdrop.fillColor = isEmphasized ? .selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor
     if showsSelection {
-      nameLabel.textColor = isEmphasized ? .white : .labelColor
+      updateName(color: isEmphasized ? .white : .labelColor, symbolColor: isEmphasized ? .white : .secondaryLabelColor)
     } else {
-      nameLabel.textColor = isDisabled ? .tertiaryLabelColor : .labelColor
+      updateName(color: isDisabled ? .tertiaryLabelColor : .labelColor, symbolColor: isDisabled ? .tertiaryLabelColor : .secondaryLabelColor)
     }
     if darkens, darkenedIcon == nil, let icon {
       darkenedIcon = Self.darkened(icon)
     }
     iconImageView.image = darkens ? darkenedIcon : icon
+  }
+
+  /// The name in `color`, after the symbol in `symbolColor` and a space when there is one, centered on the first line's text.
+  private func updateName(color: NSColor, symbolColor: NSColor) {
+    nameLabel.textColor = color
+    guard let symbol, let font = nameLabel.font else { return nameLabel.stringValue = nameLines }
+
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.alignment = .center
+    paragraph.lineBreakMode = .byWordWrapping
+    let attachment = NSTextAttachment()
+    attachment.image = symbol.withSymbolConfiguration(.init(paletteColors: [symbolColor]))
+    attachment.bounds = NSRect(x: 0, y: (font.capHeight - symbol.size.height) / 2, width: symbol.size.width, height: symbol.size.height)
+    let text = NSMutableAttributedString(attachment: attachment)
+    text.append(NSAttributedString(string: " " + nameLines))
+    text.addAttributes([.font: font, .foregroundColor: color, .paragraphStyle: paragraph], range: NSRange(location: 0, length: text.length))
+    nameLabel.attributedStringValue = text
   }
 
   /// The icon with a black wash over its opaque pixels only, as the Dock
