@@ -1,6 +1,6 @@
 # FolderKit
 
-A Swift library for Mac apps that list and change folders the way Finder does. The code comes from the FolderPop menu bar app, where it handles everything below the panels, and now other apps can use it too.
+A Swift library for Mac apps that list and change folders the way Finder does. 
 
 ## Features
 
